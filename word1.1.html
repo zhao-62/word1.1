@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Word知识点 - 树状目录+搜索速查+路径迷宫</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", Helvetica, sans-serif;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            font-size: 18px;
+            line-height: 2;
+            padding: 20px 15px;
+        }
+
+        .mode-switch, .game-bar {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .switch-btn {
+            padding: 8px 20px;
+            margin: 0 4px;
+            border: none;
+            border-radius: 6px;
+            background-color: #2196F3;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-block;
+        }
+        .switch-btn.active {
+            background-color: #1976D2;
+            font-weight: bold;
+        }
+        .switch-btn:hover {
+            background-color: #1565C0;
+        }
+        .switch-btn.secondary {
+            background-color: #ff9800;
+        }
+        .switch-btn.secondary:hover {
+            background-color: #f57c00;
+        }
+        .switch-btn.info {
+            background-color: #9c27b0;
+        }
+        .switch-btn.info:hover {
+            background-color: #7b1fa2;
+        }
+
+        .page-title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #2196F3;
+            text-align: center;
+        }
+
+        /* 树状目录样式（保留） */
+        .tree-container {
+            list-style: none;
+            background-color: white;
+            padding: 30px 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            max-width: 800px;
+            margin: 0 auto;
+            display: block;
+        }
+        .tree-node {
+            margin: 10px 0;
+            position: relative;
+        }
+        .toggle-icon {
+            color: #2196F3;
+            font-size: 16px;
+            width: 20px;
+            display: inline-block;
+            text-align: center;
+            margin-right: 8px;
+        }
+        .node-text {
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: inline-block;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .node-text:hover {
+            background-color: #f0f7ff;
+        }
+        .level-1 { font-weight: bold; color: #1A237E; font-size: 20px; }
+        .level-2 { padding-left: 25px; color: #0D47A1; }
+        .level-3 { padding-left: 50px; color: #1976D2; }
+        .level-4 { padding-left: 75px; color: #42A5F5; }
+        .level-5 { padding-left: 100px; color: #64B5F6; }
+        .children-container { display: none; }
+        .children-container.show { display: block; }
+
+        /* 搜索模式样式 */
+        .search-container {
+            background-color: white;
+            padding: 30px 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            max-width: 800px;
+            margin: 0 auto;
+            display: none;
+        }
+        .search-box {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+        .search-results {
+            list-style: none;
+        }
+        .search-item {
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .search-item:hover {
+            background-color: #f0f7ff;
+            border-color: #2196F3;
+        }
+        .search-item-title {
+            font-weight: bold;
+            color: #1976D2;
+            margin-bottom: 4px;
+        }
+        .search-item-path {
+            font-size: 14px;
+            color: #666;
+            display: none;
+        }
+        .search-item-path.show {
+            display: block;
+        }
+        .no-results {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        /* 路径迷宫游戏样式 */
+        .path-game-modal, .stats-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            overflow-y: auto;
+        }
+        .path-game-container, .stats-container {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 12px;
+            position: relative;
+        }
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .game-title {
+            font-size: 24px;
+            color: #1976D2;
+            margin-bottom: 10px;
+        }
+        .game-stats {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .stage-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .stage-easy {
+            background: #e3f2fd;
+            color: #1976D2;
+        }
+        .stage-hard {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        .target-display {
+            background: #fff3e0;
+            border-left: 5px solid #ff9800;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #e65100;
+        }
+
+        /* 路径槽位 - 选择模式 */
+        .path-slots {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+            min-height: 60px;
+        }
+        .slot-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .path-slot {
+            min-width: 100px;
+            height: 50px;
+            border: 2px dashed #bdbdbd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            font-weight: bold;
+            color: #757575;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            padding: 0 15px;
+            font-size: 14px;
+        }
+        .path-slot.filled {
+            border-style: solid;
+            border-color: #2196F3;
+            background: #e3f2fd;
+            color: #1976D2;
+        }
+        .path-slot.correct {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .path-slot.wrong {
+            border-color: #f44336;
+            background: #ffebee;
+            color: #c62828;
+        }
+        .path-slot:hover::after {
+            content: '点击取消';
+            position: absolute;
+            bottom: -20px;
+            font-size: 12px;
+            color: #999;
+            white-space: nowrap;
+        }
+        .arrow {
+            color: #bdbdbd;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        /* 填空模式输入框 */
+        .input-slots {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .path-input {
+            width: 120px;
+            height: 45px;
+            border: 2px solid #bdbdbd;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 0 10px;
+            transition: all 0.3s;
+        }
+        .path-input:focus {
+            outline: none;
+            border-color: #2196F3;
+            background: #f0f7ff;
+        }
+        .path-input.correct {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .path-input.wrong {
+            border-color: #f44336;
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        /* 选项池 */
+        .options-pool {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .option-btn {
+            padding: 12px 8px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            text-align: center;
+            word-break: break-all;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: #2196F3;
+            background: #f0f7ff;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .option-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f5f5f5;
+        }
+
+        /* 控制按钮 */
+        .game-controls {
+            text-align: center;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .game-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #2196F3;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1976D2;
+        }
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        /* 反馈区域 */
+        .feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        .feedback-area.show {
+            display: block;
+        }
+        .feedback-correct {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        .feedback-wrong {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+        .correct-path {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #333;
+            word-break: break-all;
+        }
+
+        /* 局结算界面 */
+        .round-summary {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .round-summary.show {
+            display: block;
+        }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #e3f2fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            font-size: 36px;
+            font-weight: bold;
+            color: #1976D2;
+            border: 4px solid #2196F3;
+        }
+        .summary-text {
+            font-size: 18px;
+            margin: 10px 0;
+            color: #555;
+        }
+
+        /* 统计面板样式 */
+        .stats-section {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .stats-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1976D2;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .stats-item:last-child {
+            border-bottom: none;
+        }
+        .stats-label {
+            color: #666;
+        }
+        .stats-value {
+            font-weight: bold;
+            color: #333;
+        }
+        .badge-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .badge {
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .badge.locked {
+            background: #e0e0e0;
+            color: #999;
+        }
+        .badge.unlocked {
+            background: #fff3e0;
+            color: #e65100;
+            border: 2px solid #ff9800;
+            font-weight: bold;
+        }
+        .tab-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .tab-stat-item {
+            padding: 8px;
+            background: white;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .tab-name {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .tab-rate {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1976D2;
+        }
+        .tab-rate.low {
+            color: #f44336;
+        }
+        .tab-rate.medium {
+            color: #ff9800;
+        }
+        .tab-rate.high {
+            color: #4caf50;
+        }
+
+        /* 错题本 */
+        .mistake-book {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: none;
+        }
+        .mistake-book.show {
+            display: block;
+        }
+        .mistake-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            border-left: 3px solid #f44336;
+            font-size: 14px;
+        }
+
+        /* 版本号页脚 */
+        .version-footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 14px;
+            margin-top: 30px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 600px) {
+            .options-pool {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .path-slots, .input-slots {
+                flex-direction: column;
+            }
+            .arrow {
+                transform: rotate(90deg);
+            }
+            .path-slot, .path-input {
+                width: 80%;
+            }
+            .tab-stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+<h1 class="page-title">Word选项卡知识点</h1>
+
+<div class="mode-switch">
+    <button class="switch-btn active" id="treeModeBtn">树状目录模式</button>
+    <button class="switch-btn" id="quickModeBtn">搜索速查模式</button>
+</div>
+
+<div class="game-bar">
+    <button class="switch-btn secondary" id="pathGameBtn">🎮 路径迷宫闯关</button>
+    <button class="switch-btn info" id="statsBtn">📊 统计</button>
+</div>
+
+<!-- 树状目录（保留） -->
+<ul class="tree-container" id="treeContainer"></ul>
+
+<!-- 搜索速查模式 -->
+<div class="search-container" id="searchContainer">
+    <h3 style="text-align:center; margin-bottom:20px;">🔍 知识点搜索</h3>
+    <input type="text" class="search-box" id="searchBox" placeholder="输入关键词搜索，如：页码、字体、段落...">
+    <ul class="search-results" id="searchResults"></ul>
+</div>
+
+<!-- 路径迷宫游戏模态框 -->
+<div class="path-game-modal" id="pathGameModal">
+    <div class="path-game-container">
+        
+        <!-- 游戏主界面 -->
+        <div id="gameMain">
+            <div class="game-header">
+                <div class="game-title">🎯 Word路径迷宫</div>
+                <div class="stage-indicator" id="stageIndicator">第 1/10 题 - 选择模式</div>
+                <div class="game-stats">
+                    <span>本局正确: <b id="roundCorrect">0</b></span>
+                    <span>本局错误: <b id="roundWrong">0</b></span>
+                </div>
+            </div>
+
+            <div class="target-display" id="targetDisplay">
+                目标：设置字符间距
+            </div>
+
+            <!-- 选择模式容器 -->
+            <div id="selectionMode">
+                <div class="path-slots" id="pathSlots"></div>
+                <div class="options-pool" id="optionsPool"></div>
+            </div>
+
+            <!-- 填空模式容器 -->
+            <div id="inputMode" style="display:none;">
+                <div class="input-slots" id="inputSlots"></div>
+                <div style="text-align:center;color:#666;font-size:14px;margin-bottom:15px;">
+                    请直接输入每步的名称（如"开始"、"字体组"）
+                </div>
+            </div>
+
+            <div class="feedback-area" id="feedbackArea">
+                <div id="feedbackText"></div>
+                <div class="correct-path" id="correctPath"></div>
+            </div>
+
+            <div class="game-controls">
+                <button class="game-btn btn-secondary" id="closeGameBtn">关闭</button>
+                <button class="game-btn btn-warning" id="resetSlotBtn">重置</button>
+                <button class="game-btn btn-primary" id="submitAnswerBtn">提交答案</button>
+                <button class="game-btn btn-success" id="nextQuestionBtn" style="display:none;">下一题</button>
+            </div>
+        </div>
+
+        <!-- 局结算界面 -->
+        <div class="round-summary" id="roundSummary">
+            <h2>🎉 本局结束</h2>
+            <div class="score-circle" id="scoreCircle">80%</div>
+            <div class="summary-text" id="summaryText">答对 8 题，答错 2 题</div>
+            <div class="summary-text" style="font-size:14px;color:#666;">
+                前5题为选择模式，后5题为填空模式<br>
+                错题已自动保存到错题本
+            </div>
+            <div class="game-controls" style="margin-top:30px;">
+                <button class="game-btn btn-secondary" id="closeSummaryBtn">关闭</button>
+                <button class="game-btn btn-success" id="newRoundBtn">再来一局</button>
+            </div>
+            
+            <div class="mistake-book" id="roundMistakeBook" style="margin-top:20px;display:block;text-align:left;">
+                <h4 style="margin-bottom:10px;">📚 本局错题</h4>
+                <div id="roundMistakeList"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- 统计面板模态框 -->
+<div class="stats-modal" id="statsModal">
+    <div class="stats-container">
+        <div class="game-header">
+            <div class="game-title">📊 学习统计</div>
+        </div>
+
+        <!-- 基础统计 -->
+        <div class="stats-section">
+            <div class="stats-title">📈 基础数据</div>
+            <div class="stats-item">
+                <span class="stats-label">总完成游戏次数</span>
+                <span class="stats-value" id="totalGames">0 局</span>
+            </div>
+            <div class="stats-item">
+                <span class="stats-label">总局数正确率</span>
+                <span class="stats-value" id="totalAccuracy">0%</span>
+            </div>
+        </div>
+
+        <!-- 选项卡正确率 -->
+        <div class="stats-section">
+            <div class="stats-title">🎯 各选项卡正确率</div>
+            <div class="tab-stats-grid" id="tabStatsGrid">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+
+        <!-- 徽章展示 -->
+        <div class="stats-section">
+            <div class="stats-title">🏅 徽章墙</div>
+            <div class="badge-container" id="badgeContainer">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+
+        <div class="game-controls">
+            <button class="game-btn btn-secondary" id="closeStatsBtn">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 版本号页脚 -->
+<div class="version-footer">Word 1.1</div>
+
+<script>
+// ===================== 原始数据（已修正） =====================
+const wordKnowledge = [
+    {
+        name: "文件选项卡", level: 1,
+        children: [
+            { name: "另存为", level: 2 },
+            { name: "保存", level: 2 },
+            {
+                name: "导出/另存为其他格式", level: 2,
+                children: [
+                    { name: "另存为PDF", level: 3 },
+                    { name: "另存为Word模板", level: 3 }
+                ]
+            },
+            {
+                name: "打印", level: 2,
+                children: [
+                    { name: "份数", level: 3 },
+                    { name: "单面", level: 3 },
+                    { name: "边距", level: 3 },
+                    { name: "方向", level: 3 }
+                ]
+            }
+        ]
+    },
+    {
+        name: "开始选项卡", level: 1,
+        children: [
+            {
+                name: "剪贴板组", level: 2,
+                children: [
+                    { name: "格式刷", level: 3 },
+                    { name: "粘贴", level: 3 }
+                ]
+            },
+            {
+                name: "字体组", level: 2,
+                children: [
+                    {
+                        name: "字体对话框", level: 3,
+                        children: [
+                            { name: "字体选项卡", level: 4, children: [{ name: "中文字体/西文字体/字号/字形等", level: 5 }] },
+                            {
+                                name: "高级选项卡", level: 4,
+                                children: [
+                                    { name: "字符间距", level: 5 },
+                                    { name: "位置", level: 5 }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                name: "段落组", level: 2,
+                children: [
+                    { name: "项目符号和编号", level: 3 },
+                    { name: "边框和底纹", level: 3 },
+                    {
+                        name: "段落对话框（缩进和间距）", level: 3,
+                        children: [
+                            { name: "对齐方式", level: 4 },
+                            { name: "大纲级别", level: 4 },
+                            { name: "缩进", level: 4 },
+                            { name: "间距/行距", level: 4 }
+                        ]
+                    }
+                ]
+            },
+            { name: "样式组", level: 2, children: [{ name: "样式相关功能", level: 3 }] },
+            {
+                name: "编辑组", level: 2,
+                children: [
+                    { name: "替换", level: 3 },
+                    { name: "查找", level: 3 }
+                ]
+            }
+        ]
+    },
+    {
+        name: "插入选项卡", level: 1,
+        children: [
+            { name: "链接组", level: 2, children: [{ name: "超链接", level: 3 }] },
+            {
+                name: "页眉页脚组", level: 2,
+                children: [
+                    { name: "页眉", level: 3, children: [{ name: "编辑页眉", level: 4 }] },
+                    { name: "页脚", level: 3, children: [{ name: "编辑页脚", level: 4 }] },
+                    { name: "页码", level: 3, children: [{ name: "编辑页码", level: 4 }] }
+                ]
+            },
+            { name: "表格组", level: 2, children: [{ name: "插入表格", level: 3 }] },
+            {
+                name: "插图组", level: 2,
+                children: [
+                    { name: "图片", level: 3 },
+                    { name: "形状", level: 3 },
+                    { name: "SmartArt", level: 3 }
+                ]
+            },
+            {
+                name: "文本组", level: 2,
+                children: [
+                    { name: "艺术字", level: 3 },
+                    { name: "文本框", level: 3 },
+                    { name: "日期和时间", level: 3 },
+                    { name: "首字下沉", level: 3 }
+                ]
+            },
+            {
+                name: "页面组", level: 2,
+                children: [
+                    { name: "分页", level: 3 },
+                    { name: "空白页", level: 3 },
+                    { name: "封面", level: 3 }
+                ]
+            }
+        ]
+    },
+    {
+        name: "设计选项卡", level: 1,
+        children: [
+            {
+                name: "页面背景组", level: 2,
+                children: [
+                    { name: "水印", level: 3 },
+                    { name: "页面颜色", level: 3 },
+                    { name: "页面边框", level: 3 }
+                ]
+            },
+            { name: "文档格式组", level: 2, children: [{ name: "主题", level: 3 }] }
+        ]
+    },
+    {
+        name: "布局选项卡", level: 1,
+        children: [
+            {
+                name: "页面设置组", level: 2,
+                children: [
+                    { name: "文字方向", level: 3 },
+                    { name: "页边距", level: 3 },
+                    { name: "纸张方向和大小", level: 3 },
+                    { name: "栏", level: 3, children: [{ name: "更多栏", level: 4 }] },
+                    {
+                        name: "分隔符", level: 3,
+                        children: [
+                            { name: "分页符", level: 4 },
+                            { name: "分节符", level: 4 }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        name: "引用选项卡", level: 1,
+        children: [
+            {
+                name: "目录组", level: 2,
+                children: [
+                    { name: "自动生成目录", level: 3 },
+                    { name: "更新目录", level: 3 }
+                ]
+            },
+            { name: "脚注", level: 2, children: [{ name: "插入脚注/尾注", level: 3 }] }
+        ]
+    },
+    {
+        name: "审阅选项卡", level: 1,
+        children: [
+            {
+                name: "校对组", level: 2,
+                children: [
+                    { name: "拼写和语法检查", level: 3 },
+                    { name: "字数统计", level: 3 }
+                ]
+            },
+            { name: "批注", level: 2, children: [{ name: "新建批注", level: 3 }] }
+        ]
+    },
+    {
+        name: "视图选项卡", level: 1,
+        children: [
+            {
+                name: "视图", level: 2,
+                children: [
+                    { name: "阅读视图", level: 3 },
+                    { name: "页面视图", level: 3 },
+                    { name: "Web版式视图", level: 3 }
+                ]
+            },
+            { name: "显示", level: 2, children: [{ name: "标尺", level: 3 }, { name: "网格线", level: 3 }] },
+            { name: "缩放", level: 2 }
+        ]
+    }
+];
+
+// ===================== 路径迷宫游戏数据（已修正） =====================
+const gameQuestions = [
+    { id: 1, target: "设置字符间距", path: ["开始", "字体组", "字体对话框", "高级"], tab: "开始" },
+    { id: 2, target: "设置字符位置（升降）", path: ["开始", "字体组", "字体对话框", "高级"], tab: "开始" },
+    { id: 3, target: "替换文本", path: ["开始", "编辑组", "替换"], tab: "开始" },
+    { id: 4, target: "查找文本", path: ["开始", "编辑组", "查找"], tab: "开始" },
+    { id: 5, target: "设置项目符号自定义", path: ["开始", "段落组", "项目符号和编号"], tab: "开始" },
+    { id: 6, target: "设置编号自定义", path: ["开始", "段落组", "项目符号和编号"], tab: "开始" },
+    { id: 7, target: "设置段落缩进和行距", path: ["开始", "段落组", "段落对话框", "缩进和间距"], tab: "开始" },
+    { id: 8, target: "应用样式", path: ["开始", "样式组", "样式"], tab: "开始" },
+    { id: 9, target: "格式刷", path: ["开始", "剪贴板组", "格式刷"], tab: "开始" },
+    { id: 10, target: "插入超链接", path: ["插入", "链接组", "超链接"], tab: "插入" },
+    { id: 11, target: "编辑页眉", path: ["插入", "页眉页脚组", "页眉", "编辑页眉"], tab: "插入" },
+    { id: 12, target: "编辑页脚", path: ["插入", "页眉页脚组", "页脚", "编辑页脚"], tab: "插入" },
+    { id: 13, target: "插入页码", path: ["插入", "页眉页脚组", "页码"], tab: "插入" },
+    { id: 14, target: "插入形状", path: ["插入", "插图组", "形状"], tab: "插入" },
+    { id: 15, target: "插入图片", path: ["插入", "插图组", "图片"], tab: "插入" },
+    { id: 16, target: "插入SmartArt", path: ["插入", "插图组", "SmartArt"], tab: "插入" },
+    { id: 17, target: "插入文本框", path: ["插入", "文本组", "文本框"], tab: "插入" },
+    { id: 18, target: "插入艺术字", path: ["插入", "文本组", "艺术字"], tab: "插入" },
+    { id: 19, target: "首字下沉", path: ["插入", "文本组", "首字下沉"], tab: "插入" },
+    { id: 20, target: "插入表格", path: ["插入", "表格组", "插入表格"], tab: "插入" },
+    { id: 21, target: "分页", path: ["插入", "页面组", "分页"], tab: "插入" },
+    { id: 22, target: "插入封面", path: ["插入", "页面组", "封面"], tab: "插入" },
+    { id: 23, target: "添加水印", path: ["设计", "页面背景组", "水印"], tab: "设计" },
+    { id: 24, target: "设置页面颜色", path: ["设计", "页面背景组", "页面颜色"], tab: "设计" },
+    { id: 25, target: "设置页面边框", path: ["设计", "页面背景组", "页面边框"], tab: "设计" },
+    { id: 26, target: "应用主题", path: ["设计", "文档格式组", "主题"], tab: "设计" },
+    { id: 27, target: "设置分栏（更多栏）", path: ["布局", "页面设置组", "分栏", "更多栏"], tab: "布局" },
+    { id: 28, target: "设置页边距", path: ["布局", "页面设置组", "页边距", "自定义边距"], tab: "布局" },
+    { id: 29, target: "设置纸张方向", path: ["布局", "页面设置组", "纸张方向"], tab: "布局" },
+    { id: 30, target: "设置纸张大小", path: ["布局", "页面设置组", "纸张大小"], tab: "布局" },
+    { id: 31, target: "设置文字方向", path: ["布局", "页面设置组", "文字方向"], tab: "布局" },
+    { id: 32, target: "插入分页符", path: ["布局", "页面设置组", "分隔符", "分页符"], tab: "布局" },
+    { id: 33, target: "插入分节符", path: ["布局", "页面设置组", "分隔符", "分节符"], tab: "布局" },
+    { id: 34, target: "自动生成目录", path: ["引用", "目录组", "自动生成目录"], tab: "引用" },
+    { id: 35, target: "更新目录", path: ["引用", "目录组", "更新目录"], tab: "引用" },
+    { id: 36, target: "插入脚注/尾注", path: ["引用", "脚注", "插入脚注"], tab: "引用" },
+    { id: 37, target: "拼写和语法检查", path: ["审阅", "校对组", "拼写和语法"], tab: "审阅" },
+    { id: 38, target: "字数统计", path: ["审阅", "校对组", "字数统计"], tab: "审阅" },
+    { id: 39, target: "新建批注", path: ["审阅", "批注", "新建批注"], tab: "审阅" },
+    { id: 40, target: "切换阅读视图", path: ["视图", "视图", "阅读视图"], tab: "视图" },
+    { id: 41, target: "显示标尺", path: ["视图", "显示", "标尺"], tab: "视图" },
+    { id: 42, target: "另存为PDF", path: ["文件", "导出", "另存为PDF"], tab: "文件" },
+    { id: 43, target: "打印设置", path: ["文件", "打印"], tab: "文件" }
+];
+
+// 所有选项卡列表
+const allTabs = ["开始", "插入", "设计", "布局", "引用", "审阅", "视图", "文件"];
+
+// ===================== 统计管理类 =====================
+class StatisticsManager {
+    constructor() {
+        this.data = {
+            totalGames: 0,
+            totalQuestions: 0,
+            totalCorrect: 0,
+            perfectGames: 0,
+            tabStats: {},
+            unlockedBadges: []
+        };
+        
+        allTabs.forEach(tab => {
+            this.data.tabStats[tab] = { correct: 0, total: 0 };
+        });
+        
+        this.load();
+    }
+    
+    load() {
+        const saved = localStorage.getItem('wordPathGameStats');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            this.data = { ...this.data, ...parsed };
+            allTabs.forEach(tab => {
+                if (!this.data.tabStats[tab]) {
+                    this.data.tabStats[tab] = { correct: 0, total: 0 };
+                }
+            });
+        }
+    }
+    
+    save() {
+        localStorage.setItem('wordPathGameStats', JSON.stringify(this.data));
+    }
+    
+    recordGame(correctCount, wrongCount, roundMistakes) {
+        this.data.totalGames++;
+        this.data.totalQuestions += (correctCount + wrongCount);
+        this.data.totalCorrect += correctCount;
+        
+        if (wrongCount === 0) {
+            this.data.perfectGames++;
+        }
+        
+        this.checkBadges();
+        this.save();
+    }
+    
+    recordQuestion(tab, isCorrect) {
+        if (this.data.tabStats[tab]) {
+            this.data.tabStats[tab].total++;
+            if (isCorrect) {
+                this.data.tabStats[tab].correct++;
+            }
+        }
+        this.save();
+    }
+    
+    recordRoundQuestions(questions, answers) {
+        questions.forEach((q, idx) => {
+            this.recordQuestion(q.tab, answers[idx]);
+        });
+    }
+    
+    checkBadges() {
+        const badges = [
+            { id: 'games_1', name: '🌱 新手起步', condition: () => this.data.totalGames >= 1 },
+            { id: 'games_10', name: '🎮 坚持练习', condition: () => this.data.totalGames >= 10 },
+            { id: 'games_50', name: '🏆 资深玩家', condition: () => this.data.totalGames >= 50 },
+            { id: 'games_100', name: '👑 王者之路', condition: () => this.data.totalGames >= 100 },
+            { id: 'perfect_1', name: '⭐ 初露锋芒', condition: () => this.data.perfectGames >= 1 },
+            { id: 'perfect_5', name: '🌟 稳扎稳打', condition: () => this.data.perfectGames >= 5 },
+            { id: 'perfect_10', name: '💎 无可挑剔', condition: () => this.data.perfectGames >= 10 },
+            { id: 'perfect_50', name: '🏅 封神之路', condition: () => this.data.perfectGames >= 50 }
+        ];
+        
+        badges.forEach(badge => {
+            if (badge.condition() && !this.data.unlockedBadges.includes(badge.id)) {
+                this.data.unlockedBadges.push(badge.id);
+            }
+        });
+    }
+    
+    getTotalAccuracy() {
+        if (this.data.totalQuestions === 0) return 0;
+        return Math.round((this.data.totalCorrect / this.data.totalQuestions) * 100);
+    }
+    
+    getTabAccuracy(tab) {
+        const stat = this.data.tabStats[tab];
+        if (!stat || stat.total === 0) return null;
+        return Math.round((stat.correct / stat.total) * 100);
+    }
+    
+    getAllBadges() {
+        return [
+            { id: 'games_1', name: '🌱 新手起步', desc: '完成1局游戏' },
+            { id: 'games_10', name: '🎮 坚持练习', desc: '完成10局游戏' },
+            { id: 'games_50', name: '🏆 资深玩家', desc: '完成50局游戏' },
+            { id: 'games_100', name: '👑 王者之路', desc: '完成100局游戏' },
+            { id: 'perfect_1', name: '⭐ 初露锋芒', desc: '10题全对1次' },
+            { id: 'perfect_5', name: '🌟 稳扎稳打', desc: '10题全对5次' },
+            { id: 'perfect_10', name: '💎 无可挑剔', desc: '10题全对10次' },
+            { id: 'perfect_50', name: '🏅 封神之路', desc: '10题全对50次' }
+        ];
+    }
+}
+
+const statsManager = new StatisticsManager();
+
+// ===================== 路径迷宫游戏类 =====================
+class PathGame {
+    constructor() {
+        this.currentRound = 1;
+        this.roundSize = 10;
+        this.selectionCount = 5;
+        this.currentSelections = [];
+        this.currentInputs = [];
+        this.correctCount = 0;
+        this.wrongCount = 0;
+        this.roundMistakes = [];
+        this.roundQuestions = [];
+        this.roundAnswers = [];
+        this.currentQuestion = null;
+        this.isAnswered = false;
+        this.currentStepCount = 0;
+        
+        this.modal = document.getElementById('pathGameModal');
+        this.gameMain = document.getElementById('gameMain');
+        this.roundSummary = document.getElementById('roundSummary');
+        this.stageIndicator = document.getElementById('stageIndicator');
+        
+        this.initEventListeners();
+    }
+    
+    initEventListeners() {
+        document.getElementById('closeGameBtn').addEventListener('click', () => this.close());
+        document.getElementById('resetSlotBtn').addEventListener('click', () => this.reset());
+        document.getElementById('submitAnswerBtn').addEventListener('click', () => this.submitAnswer());
+        document.getElementById('nextQuestionBtn').addEventListener('click', () => this.nextQuestion());
+        document.getElementById('closeSummaryBtn').addEventListener('click', () => this.close());
+        document.getElementById('newRoundBtn').addEventListener('click', () => this.startNewRound());
+    }
+    
+    start() {
+        this.startNewRound();
+    }
+    
+    startNewRound() {
+        this.currentRound = 1;
+        this.correctCount = 0;
+        this.wrongCount = 0;
+        this.roundMistakes = [];
+        this.roundAnswers = [];
+        this.roundSummary.classList.remove('show');
+        this.gameMain.style.display = 'block';
+        
+        const shuffled = [...gameQuestions].sort(() => Math.random() - 0.5);
+        this.roundQuestions = shuffled.slice(0, this.roundSize);
+        
+        this.modal.style.display = 'block';
+        this.loadQuestion();
+    }
+    
+    close() {
+        this.modal.style.display = 'none';
+    }
+    
+    loadQuestion() {
+        this.currentQuestion = this.roundQuestions[this.currentRound - 1];
+        const cleanPath = this.currentQuestion.path.filter(p => p);
+        this.currentStepCount = cleanPath.length;
+        
+        const isSelection = this.currentRound <= this.selectionCount;
+        this.stageIndicator.textContent = `第 ${this.currentRound}/10 题 - ${isSelection ? '选择模式（有提示）' : '填空模式（默写）'}`;
+        this.stageIndicator.className = 'stage-indicator ' + (isSelection ? 'stage-easy' : 'stage-hard');
+        
+        document.getElementById('targetDisplay').textContent = `目标：${this.currentQuestion.target}`;
+        
+        this.isAnswered = false;
+        this.hideFeedback();
+        document.getElementById('submitAnswerBtn').style.display = 'inline-block';
+        document.getElementById('nextQuestionBtn').style.display = 'none';
+        
+        if (isSelection) {
+            this.showSelectionMode(cleanPath);
+        } else {
+            this.showInputMode();
+        }
+        
+        this.updateStats();
+    }
+    
+    showSelectionMode(correctPath) {
+        document.getElementById('selectionMode').style.display = 'block';
+        document.getElementById('inputMode').style.display = 'none';
+        
+        this.currentSelections = new Array(this.currentStepCount).fill(null);
+        this.renderSlots();
+        this.renderOptions(correctPath);
+    }
+    
+    showInputMode() {
+        document.getElementById('selectionMode').style.display = 'none';
+        document.getElementById('inputMode').style.display = 'block';
+        
+        this.currentInputs = new Array(this.currentStepCount).fill('');
+        this.renderInputs();
+    }
+    
+    renderSlots() {
+        const container = document.getElementById('pathSlots');
+        container.innerHTML = '';
+        const labels = ['选项卡', '功能组', '命令', '详细'];
+        
+        for (let i = 0; i < this.currentStepCount; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'slot-wrapper';
+            
+            const slot = document.createElement('div');
+            slot.className = 'path-slot';
+            slot.textContent = this.currentSelections[i] || (labels[i] || `第${i+1}步`);
+            if (this.currentSelections[i]) slot.classList.add('filled');
+            
+            slot.addEventListener('click', () => {
+                if (this.isAnswered) return;
+                this.clearSlotFrom(i);
+            });
+            
+            wrapper.appendChild(slot);
+            
+            if (i < this.currentStepCount - 1) {
+                const arrow = document.createElement('div');
+                arrow.className = 'arrow';
+                arrow.textContent = '→';
+                wrapper.appendChild(arrow);
+            }
+            
+            container.appendChild(wrapper);
+        }
+    }
+    
+    renderInputs() {
+        const container = document.getElementById('inputSlots');
+        container.innerHTML = '';
+        const labels = ['选项卡', '功能组', '命令', '详细'];
+        
+        for (let i = 0; i < this.currentStepCount; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'input-wrapper';
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'path-input';
+            input.placeholder = labels[i] || `第${i+1}步`;
+            input.dataset.index = i;
+            
+            input.addEventListener('input', (e) => {
+                this.currentInputs[i] = e.target.value.trim();
+            });
+            
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') this.submitAnswer();
+            });
+            
+            wrapper.appendChild(input);
+            
+            if (i < this.currentStepCount - 1) {
+                const arrow = document.createElement('div');
+                arrow.className = 'arrow';
+                arrow.textContent = '→';
+                wrapper.appendChild(arrow);
+            }
+            
+            container.appendChild(wrapper);
+        }
+        
+        setTimeout(() => {
+            const firstInput = container.querySelector('input');
+            if (firstInput) firstInput.focus();
+        }, 100);
+    }
+    
+    renderOptions(correctPath) {
+        const pool = document.getElementById('optionsPool');
+        pool.innerHTML = '';
+        
+        const allOptions = new Set();
+        gameQuestions.forEach(q => q.path.forEach(p => { if(p) allOptions.add(p); }));
+        correctPath.forEach(p => allOptions.add(p));
+        
+        let options = Array.from(allOptions).sort(() => Math.random() - 0.5);
+        if (options.length > 8) {
+            const correctSet = new Set(correctPath);
+            const correct = options.filter(x => correctSet.has(x));
+            const others = options.filter(x => !correctSet.has(x));
+            options = [...correct, ...others.slice(0, 8 - correct.length)];
+            options.sort(() => Math.random() - 0.5);
+        }
+        
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.addEventListener('click', () => this.selectOption(opt));
+            pool.appendChild(btn);
+        });
+    }
+    
+    selectOption(value) {
+        if (this.isAnswered) return;
+        for (let i = 0; i < this.currentStepCount; i++) {
+            if (!this.currentSelections[i]) {
+                this.currentSelections[i] = value;
+                this.renderSlots();
+                return;
+            }
+        }
+    }
+    
+    clearSlotFrom(index) {
+        for (let i = index; i < this.currentStepCount; i++) {
+            this.currentSelections[i] = null;
+        }
+        this.renderSlots();
+    }
+    
+    reset() {
+        if (this.currentRound <= this.selectionCount) {
+            this.currentSelections = new Array(this.currentStepCount).fill(null);
+            this.renderSlots();
+        } else {
+            this.currentInputs = new Array(this.currentStepCount).fill('');
+            this.renderInputs();
+        }
+    }
+    
+    submitAnswer() {
+        if (this.isAnswered) return;
+        
+        const correctPath = this.currentQuestion.path.filter(p => p);
+        let userAnswers, isCorrect, results;
+        
+        if (this.currentRound <= this.selectionCount) {
+            userAnswers = this.currentSelections;
+            if (userAnswers.some(a => a === null)) {
+                alert('请填满所有路径！');
+                return;
+            }
+            results = userAnswers.map((ans, idx) => ans === correctPath[idx]);
+            isCorrect = results.every(r => r);
+        } else {
+            userAnswers = this.currentInputs.map(v => v.trim());
+            if (userAnswers.some(v => v === '')) {
+                alert('请填写所有空格！');
+                return;
+            }
+            results = userAnswers.map((ans, idx) => this.checkAnswer(ans, correctPath[idx]));
+            isCorrect = results.every(r => r);
+        }
+        
+        this.isAnswered = true;
+        this.roundAnswers.push(isCorrect);
+        
+        if (isCorrect) {
+            this.correctCount++;
+        } else {
+            this.wrongCount++;
+            this.roundMistakes.push({
+                target: this.currentQuestion.target,
+                correct: correctPath,
+                wrong: userAnswers,
+                mode: this.currentRound <= this.selectionCount ? '选择' : '填空',
+                tab: this.currentQuestion.tab
+            });
+        }
+        
+        this.showResult(isCorrect, correctPath, results);
+        
+        document.getElementById('submitAnswerBtn').style.display = 'none';
+        document.getElementById('nextQuestionBtn').style.display = 'inline-block';
+        this.updateStats();
+    }
+    
+    checkAnswer(userAns, correctAns) {
+        const user = userAns.toLowerCase().replace(/\s/g, '');
+        const correct = correctAns.toLowerCase().replace(/\s/g, '');
+        
+        if (user === correct) return true;
+        if (correct.includes(user) && user.length >= 2) return true;
+        return false;
+    }
+    
+    showResult(isCorrect, correctPath, results) {
+        const feedback = document.getElementById('feedbackArea');
+        feedback.style.display = 'block';
+        feedback.className = 'feedback-area show ' + (isCorrect ? 'feedback-correct' : 'feedback-wrong');
+        
+        if (isCorrect) {
+            document.getElementById('feedbackText').innerHTML = '✅ 正确！';
+        } else {
+            document.getElementById('feedbackText').innerHTML = '❌ 错误';
+        }
+        
+        document.getElementById('correctPath').textContent = '正确路径：' + correctPath.join(' → ');
+        
+        if (this.currentRound <= this.selectionCount) {
+            const slots = document.querySelectorAll('.path-slot');
+            slots.forEach((slot, idx) => {
+                slot.classList.remove('filled', 'correct', 'wrong');
+                slot.classList.add(results[idx] ? 'correct' : 'wrong');
+            });
+        } else {
+            const inputs = document.querySelectorAll('.path-input');
+            inputs.forEach((input, idx) => {
+                input.classList.remove('correct', 'wrong');
+                input.classList.add(results[idx] ? 'correct' : 'wrong');
+                if (!results[idx]) {
+                    input.title = '正确答案：' + correctPath[idx];
+                }
+            });
+        }
+    }
+    
+    hideFeedback() {
+        document.getElementById('feedbackArea').style.display = 'none';
+    }
+    
+    nextQuestion() {
+        if (this.currentRound >= this.roundSize) {
+            this.endRound();
+        } else {
+            this.currentRound++;
+            this.loadQuestion();
+        }
+    }
+    
+    endRound() {
+        this.gameMain.style.display = 'none';
+        this.roundSummary.classList.add('show');
+        
+        const percentage = Math.round((this.correctCount / this.roundSize) * 100);
+        document.getElementById('scoreCircle').textContent = percentage + '%';
+        document.getElementById('summaryText').textContent = 
+            `答对 ${this.correctCount} 题，答错 ${this.wrongCount} 题`;
+        
+        statsManager.recordGame(this.correctCount, this.wrongCount, this.roundMistakes);
+        statsManager.recordRoundQuestions(this.roundQuestions, this.roundAnswers);
+        statsManager.save();
+        
+        const list = document.getElementById('roundMistakeList');
+        if (this.roundMistakes.length === 0) {
+            list.innerHTML = '<div style="color:#4caf50;text-align:center;">🎉 本局无错题，全对！</div>';
+        } else {
+            list.innerHTML = this.roundMistakes.map(m => `
+                <div class="mistake-item">
+                    <div style="font-weight:bold;">${m.target} <span style="color:#999;font-size:12px;">(${m.mode})</span></div>
+                    <div style="color:#f44336;font-size:12px;">你的：${m.wrong.join('→')}</div>
+                    <div style="color:#4caf50;font-size:12px;">正确：${m.correct.join('→')}</div>
+                </div>
+            `).join('');
+        }
+    }
+    
+    updateStats() {
+        document.getElementById('roundCorrect').textContent = this.correctCount;
+        document.getElementById('roundWrong').textContent = this.wrongCount;
+    }
+}
+
+const pathGame = new PathGame();
+
+// ===================== 统计面板控制 =====================
+function showStatsPanel() {
+    const modal = document.getElementById('statsModal');
+    
+    document.getElementById('totalGames').textContent = statsManager.data.totalGames + ' 局';
+    document.getElementById('totalAccuracy').textContent = statsManager.getTotalAccuracy() + '%';
+    
+    const grid = document.getElementById('tabStatsGrid');
+    grid.innerHTML = '';
+    allTabs.forEach(tab => {
+        const accuracy = statsManager.getTabAccuracy(tab);
+        const div = document.createElement('div');
+        div.className = 'tab-stat-item';
+        
+        let rateClass = '';
+        let displayText = '';
+        
+        if (accuracy === null) {
+            displayText = '-';
+        } else {
+            displayText = accuracy + '%';
+            if (accuracy < 60) rateClass = 'low';
+            else if (accuracy < 80) rateClass = 'medium';
+            else rateClass = 'high';
+        }
+        
+        div.innerHTML = `
+            <div class="tab-name">${tab}</div>
+            <div class="tab-rate ${rateClass}">${displayText}</div>
+        `;
+        grid.appendChild(div);
+    });
+    
+    const container = document.getElementById('badgeContainer');
+    container.innerHTML = '';
+    const allBadges = statsManager.getAllBadges();
+    const unlocked = statsManager.data.unlockedBadges;
+    
+    allBadges.forEach(badge => {
+        const isUnlocked = unlocked.includes(badge.id);
+        const div = document.createElement('div');
+        div.className = 'badge ' + (isUnlocked ? 'unlocked' : 'locked');
+        div.title = badge.desc + (isUnlocked ? '（已解锁）' : '（未解锁）');
+        div.innerHTML = `${badge.name} ${isUnlocked ? '✓' : '🔒'}`;
+        container.appendChild(div);
+    });
+    
+    modal.style.display = 'block';
+}
+
+document.getElementById('statsBtn').addEventListener('click', showStatsPanel);
+document.getElementById('closeStatsBtn').addEventListener('click', () => {
+    document.getElementById('statsModal').style.display = 'none';
+});
+
+// ===================== 树状目录 + 搜索模式 =====================
+
+const leafNodes = [];
+function collectLeafNodes(node, path = []) {
+    const p = [...path, node.name];
+    if (!node.children || node.children.length === 0) {
+        leafNodes.push({ name: node.name, pathArr: p, fullPath: p.join(' - ') });
+        return;
+    }
+    node.children.forEach(c => collectLeafNodes(c, p));
+}
+wordKnowledge.forEach(n => collectLeafNodes(n));
+
+const treeModeBtn = document.getElementById('treeModeBtn');
+const quickModeBtn = document.getElementById('quickModeBtn');
+const treeContainer = document.getElementById('treeContainer');
+const searchContainer = document.getElementById('searchContainer');
+
+treeModeBtn.onclick = () => {
+    treeModeBtn.classList.add('active');
+    quickModeBtn.classList.remove('active');
+    treeContainer.style.display = 'block';
+    searchContainer.style.display = 'none';
+};
+
+quickModeBtn.onclick = () => {
+    quickModeBtn.classList.add('active');
+    treeModeBtn.classList.remove('active');
+    treeContainer.style.display = 'none';
+    searchContainer.style.display = 'block';
+    document.getElementById('searchBox').focus();
+};
+
+// 渲染树状目录
+function renderTree(nodes, parent, path = []) {
+    nodes.forEach(node => {
+        const li = document.createElement('li');
+        li.className = 'tree-node';
+        const icon = document.createElement('span');
+        icon.className = 'toggle-icon';
+        icon.textContent = node.children?.length ? '+' : ' ';
+        const text = document.createElement('span');
+        text.className = `node-text level-${node.level}`;
+        text.textContent = node.name;
+
+        text.onclick = () => {
+            const childBox = li.querySelector('.children-container');
+            if (!childBox) return;
+
+            if (node.level === 1) {
+                document.querySelectorAll('.tree-container > .tree-node .children-container').forEach(c => {
+                    c.classList.remove('show');
+                    c.closest('.tree-node').querySelector('.toggle-icon').textContent = '+';
+                });
+            }
+
+            childBox.classList.toggle('show');
+            icon.textContent = childBox.classList.contains('show') ? '-' : '+';
+
+            if (!childBox.classList.contains('show')) {
+                childBox.querySelectorAll('.children-container').forEach(c => {
+                    c.classList.remove('show');
+                    c.closest('.tree-node').querySelector('.toggle-icon').textContent = '+';
+                });
+            }
+        };
+
+        li.append(icon, text);
+        if (node.children?.length) {
+            const ul = document.createElement('ul');
+            ul.className = 'children-container';
+            renderTree(node.children, ul, [...path, node.name]);
+            li.append(ul);
+        }
+        parent.append(li);
+    });
+}
+renderTree(wordKnowledge, treeContainer);
+
+// 搜索功能
+const searchBox = document.getElementById('searchBox');
+const searchResults = document.getElementById('searchResults');
+
+function renderSearchResults(filter = '') {
+    searchResults.innerHTML = '';
+    
+    const filtered = leafNodes.filter(leaf => 
+        leaf.name.toLowerCase().includes(filter.toLowerCase()) ||
+        leaf.fullPath.toLowerCase().includes(filter.toLowerCase())
+    );
+    
+    if (filtered.length === 0) {
+        searchResults.innerHTML = '<div class="no-results">没有找到匹配的知识点</div>';
+        return;
+    }
+    
+    filtered.forEach(leaf => {
+        const li = document.createElement('li');
+        li.className = 'search-item';
+        
+        const title = document.createElement('div');
+        title.className = 'search-item-title';
+        title.textContent = leaf.name;
+        
+        const path = document.createElement('div');
+        path.className = 'search-item-path';
+        path.textContent = '📍 ' + leaf.fullPath;
+        
+        li.append(title, path);
+        
+        li.onclick = () => {
+            document.querySelectorAll('.search-item-path').forEach(p => p.classList.remove('show'));
+            path.classList.add('show');
+        };
+        
+        searchResults.appendChild(li);
+    });
+}
+
+searchBox.addEventListener('input', (e) => {
+    renderSearchResults(e.target.value);
+});
+
+// 初始化显示所有
+renderSearchResults();
+
+document.getElementById('pathGameBtn').addEventListener('click', () => {
+    pathGame.start();
+});
+
+</script>
+</body>
+</html>
